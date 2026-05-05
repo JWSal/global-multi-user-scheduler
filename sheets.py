@@ -25,7 +25,6 @@ _SHEETS_EPOCH = date(1899, 12, 30)
 @dataclass
 class Config:
     meeting_duration_min: int
-    week_start_date: date
     work_hour_start: int
     work_hour_end: int
     top_n: int
@@ -35,7 +34,7 @@ class Config:
 class AvailabilityRow:
     name: str
     tz: str
-    day: str
+    meeting_date: date
     start_time: time
     end_time: time
 
@@ -63,12 +62,11 @@ def _to_time(value) -> time:
 
 def read_config() -> Config:
     rows = _sheet().worksheet("Config").get(
-        "A1:B5", value_render_option="UNFORMATTED_VALUE"
+        "A1:B10", value_render_option="UNFORMATTED_VALUE"
     )
     by_key = {row[0]: row[1] for row in rows if len(row) >= 2}
     return Config(
         meeting_duration_min=int(by_key["meeting_duration_min"]),
-        week_start_date=_to_date(by_key["week_start_date"]),
         work_hour_start=int(by_key["work_hour_start"]),
         work_hour_end=int(by_key["work_hour_end"]),
         top_n=int(by_key["top_n"]),
@@ -83,7 +81,7 @@ def read_availability() -> list[AvailabilityRow]:
         AvailabilityRow(
             name=str(row[0]),
             tz=str(row[1]),
-            day=str(row[2]).strip().lower()[:3],
+            meeting_date=_to_date(row[2]),
             start_time=_to_time(row[3]),
             end_time=_to_time(row[4]),
         )
