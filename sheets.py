@@ -25,8 +25,6 @@ _SHEETS_EPOCH = date(1899, 12, 30)
 @dataclass
 class Config:
     meeting_duration_min: int
-    work_hour_start: int
-    work_hour_end: int
     top_n: int
 
 
@@ -67,8 +65,6 @@ def read_config() -> Config:
     by_key = {row[0]: row[1] for row in rows if len(row) >= 2}
     return Config(
         meeting_duration_min=int(by_key["meeting_duration_min"]),
-        work_hour_start=int(by_key["work_hour_start"]),
-        work_hour_end=int(by_key["work_hour_end"]),
         top_n=int(by_key["top_n"]),
     )
 
