@@ -90,9 +90,8 @@ def read_availability() -> list[AvailabilityRow]:
 
 def write_results(rows: list[list]) -> None:
     ws = _sheet().worksheet("Results")
-    ws.batch_clear(["A2:Z1000"])
-    if rows:
-        ws.update(range_name="A2", values=rows)
+    ws.batch_clear(["A1:Z1000"])
+    ws.update(range_name="A1", values=rows)
 
 
 if __name__ == "__main__":

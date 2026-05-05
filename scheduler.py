@@ -31,11 +31,23 @@ def buckets_for_row(row: AvailabilityRow) -> set[int]:
     return set(range(start_idx, end_idx))
 
 
+def unique_participants(rows: list[AvailabilityRow]) -> list[tuple[str, str]]:
+    seen: dict[str, str] = {}
+    for r in rows:
+        if r.name not in seen:
+            seen[r.name] = r.tz
+    return list(seen.items())
+
+
 def find_top_slots(rows: list[AvailabilityRow], cfg: Config) -> list[list[str]]:
     if not rows:
         return []
 
-    common = set.intersection(*(buckets_for_row(r) for r in rows))
+    by_name: dict[str, set[int]] = {}
+    for r in rows:
+        by_name.setdefault(r.name, set()).update(buckets_for_row(r))
+
+    common = set.intersection(*by_name.values())
     if not common:
         return []
 
@@ -50,26 +62,31 @@ def find_top_slots(rows: list[AvailabilityRow], cfg: Config) -> list[list[str]]:
         run_start = prev = b
     runs.append((run_start, prev + 1))
 
-    qualifying = [(s, e) for s, e in runs if (e - s) >= cfg.meeting_duration_min]
-    top = qualifying[:cfg.top_n]
+    candidates = []
+    for s, e in runs:
+        n_slots = (e - s) // cfg.meeting_duration_min
+        for k in range(n_slots):
+            slot_start = s + k * cfg.meeting_duration_min
+            candidates.append((slot_start, slot_start + cfg.meeting_duration_min))
+    top = candidates[:cfg.top_n]
 
     result = []
     for start_b, end_b in top:
         start_utc = datetime.fromtimestamp(start_b * BUCKET_SECONDS, tz=timezone.utc)
         end_utc = datetime.fromtimestamp(end_b * BUCKET_SECONDS, tz=timezone.utc)
-        out = [
+        col = [
             start_utc.strftime("%Y-%m-%d %H:%M UTC"),
             end_utc.strftime("%Y-%m-%d %H:%M UTC"),
         ]
-        for r in rows:
-            tz = ZoneInfo(r.tz)
+        for _name, tz_str in unique_participants(rows):
+            tz = ZoneInfo(tz_str)
             s_loc = start_utc.astimezone(tz)
             e_loc = end_utc.astimezone(tz)
-            out.append(
-                f"{r.name} {s_loc.strftime('%H:%M')}–{e_loc.strftime('%H:%M')} "
+            col.append(
+                f"{s_loc.strftime('%H:%M')}–{e_loc.strftime('%H:%M')} "
                 f"{s_loc.strftime('%Z')} ({s_loc.strftime('%Y-%m-%d')})"
             )
-        result.append(out)
+        result.append(col)
     return result
 
 
