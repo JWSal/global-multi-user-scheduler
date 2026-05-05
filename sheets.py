@@ -77,17 +77,19 @@ def read_availability() -> list[AvailabilityRow]:
     rows = _sheet().worksheet("Availability").get(
         "A1:E1000", value_render_option="UNFORMATTED_VALUE"
     )
-    return [
-        AvailabilityRow(
+    result = []
+    for row in rows[1:]:
+        if not (row and row[0]):
+            continue
+        assert len(row) >= 5, f"availability row {row} is missing columns"
+        result.append(AvailabilityRow(
             name=str(row[0]),
             tz=str(row[1]),
             meeting_date=_to_date(row[2]),
             start_time=_to_time(row[3]),
             end_time=_to_time(row[4]),
-        )
-        for row in rows[1:]
-        if row and row[0]
-    ]
+        ))
+    return result
 
 
 def write_results(rows: list[list]) -> None:
