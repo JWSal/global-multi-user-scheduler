@@ -216,3 +216,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Google API credentials
+credentials.json
+token.json
+*.key
+.env
