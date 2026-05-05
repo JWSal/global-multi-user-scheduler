@@ -15,6 +15,8 @@ BUCKET_SECONDS = BUCKET_MINUTES * 60
 
 
 def buckets_for_row(row: AvailabilityRow) -> set[int]:
+    assert row.end_time > row.start_time, \
+        f"end_time {row.end_time} must be after start_time {row.start_time} for {row.name}"
     tz = ZoneInfo(row.tz)
     start_local = datetime.combine(row.meeting_date, row.start_time, tzinfo=tz)
     end_local = datetime.combine(row.meeting_date, row.end_time, tzinfo=tz)
