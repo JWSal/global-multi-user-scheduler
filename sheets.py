@@ -80,7 +80,7 @@ def read_availability() -> list[AvailabilityRow]:
         assert len(row) >= 5, f"availability row {row} is missing columns"
         result.append(AvailabilityRow(
             name=str(row[0]),
-            tz=str(row[1]),
+            tz=str(row[1]).split(" ")[0],
             meeting_date=_to_date(row[2]),
             start_time=_to_time(row[3]),
             end_time=_to_time(row[4]),

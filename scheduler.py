@@ -5,7 +5,7 @@ participants, collapse consecutive runs into ranges, return the earliest
 top-N as Sheet-ready rows.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from sheets import AvailabilityRow, Config
@@ -15,15 +15,12 @@ BUCKET_SECONDS = BUCKET_MINUTES * 60
 
 
 def buckets_for_row(row: AvailabilityRow) -> set[int]:
-    assert row.end_time > row.start_time, \
-        f"end_time {row.end_time} must be after start_time {row.start_time} for {row.name}"
     tz = ZoneInfo(row.tz)
     start_local = datetime.combine(row.meeting_date, row.start_time, tzinfo=tz)
-    end_local = datetime.combine(row.meeting_date, row.end_time, tzinfo=tz)
-
-    offset = start_local.utcoffset()
-    assert offset is not None and offset.total_seconds() % 3600 == 0, \
-        f"timezone {row.tz} has non-whole-hour offset"
+    end_date = row.meeting_date + timedelta(days=1) if row.end_time == time(0, 0) else row.meeting_date
+    end_local = datetime.combine(end_date, row.end_time, tzinfo=tz)
+    assert end_local > start_local, \
+        f"end {end_local} must be after start {start_local} for {row.name}"
 
     start_idx = int(start_local.astimezone(timezone.utc).timestamp()) // BUCKET_SECONDS
     end_idx = int(end_local.astimezone(timezone.utc).timestamp()) // BUCKET_SECONDS
